@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Monochrome status-bar notification icon (Chef Cloche & M silhouette) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3A1.5,1.5 0 0,1 13.5,4.5C13.5,4.82 13.4,5.12 13.22,5.36C17.06,5.95 20,9.26 20,13.25V15H4V13.25C4,9.26 6.94,5.95 10.78,5.36C10.6,5.12 10.5,4.82 10.5,4.5A1.5,1.5 0 0,1 12,3M2,17H22V19H2V17Z" />
+</vector>

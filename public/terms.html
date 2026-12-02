@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Terms of Service — MoodBite</title>
+    <meta
+      name="description"
+      content="MoodBite Terms of Service: food safety responsibilities, allergen notices, and nutritional estimate disclaimers."
+    />
+    <meta name="theme-color" content="#fbfaf8" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <style>
+      :root {
+        --bg: #fbfaf8;
+        --card: #ffffff;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --border: #e7e5e4;
+        --primary: #c84b31;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141210;
+          --card: #1c1917;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --border: #292524;
+          --primary: #e06d53;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg);
+        color: var(--fg);
+        line-height: 1.65;
+        padding: 2rem 1rem 4rem;
+      }
+      .container {
+        max-width: 680px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 2rem 1.75rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--primary);
+        text-decoration: none;
+        margin-bottom: 1rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin: 0 0 0.25rem;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        font-size: 0.875rem;
+        color: var(--muted);
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 1.75rem;
+        margin-bottom: 0.5rem;
+      }
+      p, li {
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+      strong {
+        color: var(--fg);
+      }
+      .footer {
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.85rem;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      a {
+        color: var(--primary);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <a href="/" class="brand">← Back to MoodBite</a>
+      <h1>Terms of Service</h1>
+      <div class="meta">Effective Date: October 2026 • Application: MoodBite (<code>com.moodbite.app</code>)</div>
+
+      <h2>1. Culinary &amp; Food Safety Responsibility</h2>
+      <p>
+        MoodBite provides algorithmic and AI-assisted cooking suggestions based on the ingredients and equipment you select.
+        <strong>You are solely responsible for safe kitchen operation</strong>, including inspecting ingredient freshness and spoilage, handling sharp knives and hot cookware safely, and verifying safe internal cooking temperatures using a calibrated food thermometer (e.g., <strong>74°C / 165°F for poultry</strong>, <strong>71°C / 160°F for ground meats</strong>, and <strong>63°C / 145°F for whole cuts and seafood</strong>).
+      </p>
+
+      <h2>2. Allergen &amp; Cross-Contamination Disclaimer</h2>
+      <p>
+        While MoodBite includes allergen and dietary hard-block filters, automated suggestions cannot inspect physical food packaging, brand-specific formulations, or factory cross-contamination. Always inspect physical product labels for allergens before cooking or consuming any ingredient.
+      </p>
+
+      <h2>3. Approximate Nutritional Estimates</h2>
+      <p>
+        Calorie and macronutrient figures (protein, carbohydrates, fat) displayed in MoodBite are approximate algorithmic estimates intended for general home meal planning. They do not constitute medical, clinical, or certified dietetic advice.
+      </p>
+
+      <h2>4. Acceptable Use &amp; Service Availability</h2>
+      <p>
+        You agree not to misuse MoodBite's cloud API endpoints through automated scraping, denial-of-service requests, or prompt injection attempts. MoodBite is provided "AS IS" without warranties of uninterrupted cloud availability; when cloud services are unreachable, the app automatically falls back to its local deterministic recipe engine.
+      </p>
+
+      <div class="footer">
+        <span>MoodBite Kitchen Execution System</span>
+        <a href="/privacy.html">Privacy Policy →</a>
+      </div>
+    </main>
+  </body>
+</html>

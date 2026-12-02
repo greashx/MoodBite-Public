@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+android
+.env
+.env.*
+*.local
+dist
+.output
+.vinxi
+.tanstack
+docs
+tests
+*.log

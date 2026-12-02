@@ -1,0 +1,54 @@
+name: Deploy to Google Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+      - feature/mobile-ui-ux-revamp
+      - fix/alternate-recipe-accent-box-cutoff
+      - feat/v0.8-core-engine
+  workflow_dispatch:
+
+env:
+  SERVICE_NAME: mood-bite-host
+  REGION: europe-west3
+
+jobs:
+  deploy:
+    name: Build & Deploy to Cloud Run
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        run: |
+          gcloud run deploy "${{ env.SERVICE_NAME }}" \
+            --source . \
+            --region "${{ env.REGION }}" \
+            --platform managed \
+            --allow-unauthenticated \
+            --memory 512Mi \
+            --timeout 300s \
+            --project "${{ secrets.GCP_PROJECT_ID }}"
+
+      - name: Display Service URL
+        run: |
+          URL=$(gcloud run services describe "${{ env.SERVICE_NAME }}" \
+            --region "${{ env.REGION }}" \
+            --project "${{ secrets.GCP_PROJECT_ID }}" \
+            --format='value(status.url)')
+          echo "### 🚀 Deployed Successfully to Google Cloud Run!" >> $GITHUB_STEP_SUMMARY
+          echo "**Service URL**: $URL" >> $GITHUB_STEP_SUMMARY
+          echo "Add this URL as \`VITE_API_BASE_URL\` in your local \`.env\` file for the Android app." >> $GITHUB_STEP_SUMMARY

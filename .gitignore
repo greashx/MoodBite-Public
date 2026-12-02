@@ -1,0 +1,55 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+.output
+.vinxi
+.tanstack/**
+.nitro
+.data/
+# Environment
+.env
+.env.*
+!.env.example
+*.local
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.sln
+*.sw?
+.agents/
+ORIGINAL_REQUEST.md
+TEST_READY.md
+.kilo/
+.expo/
+emulator_*.png
+
+
+# ML Models & Datasets
+*.zip
+*.onnx
+data/
+public/models/
+scratch/
+notebooks/
+PROJECT_RESEARCH_DOSSIER.md
+.firebaserc
+graphify-out/

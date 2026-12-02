@@ -1,0 +1,629 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: households
+// Document ID: {householdId} - 6-character uppercase alphanumeric invite code (^[A-Z0-9]{6}$)
+// Fields:
+//   - inviteCode: string (required, immutable, == householdId, ^[A-Z0-9]{6}$) - Household invite code
+//   - createdByUid: string (required, immutable, length 1..128) - Creator's Firebase Auth UID
+//   - memberUids: list<string> (required, unique 1..8 entries, each length 1..128) - Active household member UIDs
+//   - pantryItems: map (required, max 150 entries; keys 1..64 chars; sampled entries + incremental diff validated against CrdtPantryEntry schema) - Canonical ingredient key -> CRDT pantry item entry
+//   - activeCook: map | null (optional) - Active cooking broadcast { dishTitle, cookName, startedAtMs, etaMinutes, updatedByUid }
+//   - activeVoteId: string | null (optional, ^[A-Za-z0-9_-]{8,64}$) - Currently active Partner Vibe Vote ID
+//   - updatedAtMs: number (required, >= createdAtMs, bounded against clock skew) - Last update epoch timestamp in ms
+//   - createdAtMs: number (required, immutable, bounded epoch ms) - Creation epoch timestamp in ms
+//
+// Collection: votes
+// Document ID: {voteId} - Random ballot ID (^[A-Za-z0-9_-]{8,64}$)
+// Fields:
+//   - voteId: string (required, immutable, == voteId, ^[A-Za-z0-9_-]{8,64}$) - Ballot identifier
+//   - householdId: string | null (optional, immutable, ^[A-Z0-9]{6}$) - Optional linked household invite code
+//   - creatorUid: string (required, immutable, length 1..128) - Ballot creator's Firebase Auth UID
+//   - creatorName: string (required, immutable, length 1..60) - Display label of ballot creator
+//   - optionA: map (required, immutable) - Dish candidate A { id, title, subtitle, timeMinutes, sinkSummary, cuisineTag }
+//   - optionB: map (required, immutable) - Dish candidate B { id, title, subtitle, timeMinutes, sinkSummary, cuisineTag }
+//   - selectedOptionId: string | null (optional, must be null, optionA.id, or optionB.id) - Partner's chosen option
+//   - voterUid: string | null (optional, length 1..128) - Partner's Firebase Auth UID once voted
+//   - voterPledgedDishes: bool | null (optional, false/null on create, bool on vote) - Cleanup/dishes pledge
+//   - votedAtMs: number | null (optional, >= createdAtMs, non-regressing, <= expiresAtMs) - Vote submission epoch ms
+//   - createdAtMs: number (required, immutable, bounded epoch ms) - Ballot creation epoch timestamp in ms
+//   - expiresAtMs: number (required, immutable, > createdAtMs and request time, max +24h TTL) - Ballot expiration epoch ms
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate Firebase Auth UID string bounds
+    function isValidUidString(val) {
+      return val is string && val.size() >= 1 && val.size() <= 128;
+    }
+
+    // Check if the client is signed in (including Firebase Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null && isValidUidString(request.auth.uid);
+    }
+
+    // Check if user matches the given UID
+    function isOwner(userId) {
+      return isAuthenticated() && userId is string && request.auth.uid == userId;
+    }
+
+    // Verify uid field hasn't been tampered with on create (standard helper)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update (standard helper)
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required top-level fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate top-level document contains only allowed schema fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields have not been modified during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate bounded finite non-negative epoch millisecond number (blocks NaN / +/-Infinity)
+    function isValidEpochMs(val) {
+      return val is number && val >= 0 && val <= 99999999999999;
+    }
+
+    // Validate 6-character uppercase alphanumeric household invite code
+    function isValidHouseholdId(householdId) {
+      return householdId is string && householdId.matches('^[A-Z0-9]{6}$');
+    }
+
+    // Validate ballot ID path segment
+    function isValidVoteId(voteId) {
+      return voteId is string &&
+             voteId.size() >= 8 &&
+             voteId.size() <= 64 &&
+             voteId.matches('^[A-Za-z0-9_-]{8,64}$');
+    }
+
+    // Deep inspection of memberUids list (1..8 unique valid UID strings)
+    function isValidMemberUids(uids) {
+      return uids is list &&
+             uids.size() >= 1 &&
+             uids.size() <= 8 &&
+             uids.toSet().size() == uids.size() &&
+             isValidUidString(uids[0]) &&
+             (uids.size() < 2 || isValidUidString(uids[1])) &&
+             (uids.size() < 3 || isValidUidString(uids[2])) &&
+             (uids.size() < 4 || isValidUidString(uids[3])) &&
+             (uids.size() < 5 || isValidUidString(uids[4])) &&
+             (uids.size() < 6 || isValidUidString(uids[5])) &&
+             (uids.size() < 7 || isValidUidString(uids[6])) &&
+             (uids.size() < 8 || isValidUidString(uids[7]));
+    }
+
+    // Validate a canonical CRDT pantry map key
+    function isValidPantryKey(key) {
+      return key is string &&
+             key.size() >= 1 &&
+             key.size() <= 64;
+    }
+
+    // Validate the schema and field bounds of an already type-checked pantry entry map
+    // (k.size() == 9 + k.hasAll(9 distinct keys) is equivalent to hasOnly + hasAll with fewer expressions)
+    function isValidPantryEntryMap(entry) {
+      let k = entry.keys();
+      return k.size() == 9 &&
+             k.hasAll([
+               'name',
+               'amount',
+               'freshness',
+               'itemState',
+               'addedAt',
+               'expiresAt',
+               'updatedAtMs',
+               'updatedByUid',
+               'deleted'
+             ]) &&
+             entry.name is string && entry.name.size() >= 1 && entry.name.size() <= 160 &&
+             entry.amount is string && entry.amount.size() <= 80 &&
+             entry.freshness in ['fresh', 'use_tonight', 'frozen'] &&
+             entry.itemState in ['raw', 'cooked_rollover'] &&
+             entry.addedAt is string && entry.addedAt.size() <= 64 &&
+             entry.expiresAt is string && entry.expiresAt.size() <= 64 &&
+             isValidEpochMs(entry.updatedAtMs) &&
+             isValidUidString(entry.updatedByUid) &&
+             entry.deleted is bool;
+    }
+
+    // Validate a single CrdtPantryEntry value inside households/{householdId}.pantryItems
+    function isValidPantryEntry(entry) {
+      return entry is map && isValidPantryEntryMap(entry);
+    }
+
+    function isValidPantryEntryAt(pantryMap, keys, idx) {
+      return keys.size() <= idx || (
+        isValidPantryKey(keys[idx]) &&
+        isValidPantryEntry(pantryMap[keys[idx]])
+      );
+    }
+
+    // Bounded validation of pantryItems map entries.
+    // Validates 100% of entries for maps up to 10 items, and the first 8 + last 2
+    // lexicographical entries for larger maps (up to 150) to stay safely under
+    // Firestore Security Rules' 1,000-expression evaluation limit (CEL has no loops).
+    function isValidPantryMapSample(pantryMap) {
+      let keys = pantryMap.keys();
+      let n = keys.size();
+      return isValidPantryEntryAt(pantryMap, keys, 0) &&
+             isValidPantryEntryAt(pantryMap, keys, 1) &&
+             isValidPantryEntryAt(pantryMap, keys, 2) &&
+             isValidPantryEntryAt(pantryMap, keys, 3) &&
+             isValidPantryEntryAt(pantryMap, keys, 4) &&
+             isValidPantryEntryAt(pantryMap, keys, 5) &&
+             isValidPantryEntryAt(pantryMap, keys, 6) &&
+             isValidPantryEntryAt(pantryMap, keys, 7) &&
+             (n <= 8 || (isValidPantryKey(keys[n - 1]) && isValidPantryEntry(pantryMap[keys[n - 1]]))) &&
+             (n <= 9 || (isValidPantryKey(keys[n - 2]) && isValidPantryEntry(pantryMap[keys[n - 2]])));
+    }
+
+    // Validate a single key at index `idx` in `keys` only if it was added or changed
+    function isValidPantryDiffKeyAt(newMap, keys, changedKeys, idx) {
+      return keys.size() <= idx ||
+             !(keys[idx] in changedKeys) ||
+             (isValidPantryKey(keys[idx]) && isValidPantryEntry(newMap[keys[idx]]));
+    }
+
+    // Check whether any key in keys[start:min(end, keys.size())] was added or changed
+    function hasChangedInRange(keys, changedKeys, start, end) {
+      let m = keys.size();
+      return m > start && (
+        (m >= end && changedKeys.hasAny(keys[start:end])) ||
+        (m < end && changedKeys.hasAny(keys[start:]))
+      );
+    }
+
+    // Exhaustively validate all added/changed keys within a 5-key middle slice
+    function isValidPantryDiffBlock5(newMap, midKeys, changedKeys, start) {
+      return !hasChangedInRange(midKeys, changedKeys, start, start + 5) || (
+        isValidPantryDiffKeyAt(newMap, midKeys, changedKeys, start) &&
+        isValidPantryDiffKeyAt(newMap, midKeys, changedKeys, start + 1) &&
+        isValidPantryDiffKeyAt(newMap, midKeys, changedKeys, start + 2) &&
+        isValidPantryDiffKeyAt(newMap, midKeys, changedKeys, start + 3) &&
+        isValidPantryDiffKeyAt(newMap, midKeys, changedKeys, start + 4)
+      );
+    }
+
+    // Exhaustively validate all added/changed keys within a 35-key quarter of middle keys
+    function isValidPantryDiffQuarter(newMap, midKeys, changedKeys, qStart) {
+      return !hasChangedInRange(midKeys, changedKeys, qStart, qStart + 35) || (
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 5) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 10) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 15) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 20) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 25) &&
+        isValidPantryDiffBlock5(newMap, midKeys, changedKeys, qStart + 30)
+      );
+    }
+
+    // In bulk updates (>4 changed keys), validate the first added/changed key in a 5-key slice
+    function isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, start) {
+      let m = midKeys.size();
+      let c0 = m > start && (midKeys[start] in changedKeys);
+      let c1 = m > start + 1 && (midKeys[start + 1] in changedKeys);
+      let c2 = m > start + 2 && (midKeys[start + 2] in changedKeys);
+      let c3 = m > start + 3 && (midKeys[start + 3] in changedKeys);
+      let c4 = m > start + 4 && (midKeys[start + 4] in changedKeys);
+      return (!c0 || isValidPantryEntryAt(newMap, midKeys, start)) &&
+             (c0 || !c1 || isValidPantryEntryAt(newMap, midKeys, start + 1)) &&
+             (c0 || c1 || !c2 || isValidPantryEntryAt(newMap, midKeys, start + 2)) &&
+             (c0 || c1 || c2 || !c3 || isValidPantryEntryAt(newMap, midKeys, start + 3)) &&
+             (c0 || c1 || c2 || c3 || !c4 || isValidPantryEntryAt(newMap, midKeys, start + 4));
+    }
+
+    // In bulk updates (>4 changed keys), validate the first added/changed key in a 35-key quarter
+    function isValidFirstChangedInQuarter(newMap, midKeys, changedKeys, qStart) {
+      let b0 = hasChangedInRange(midKeys, changedKeys, qStart, qStart + 5);
+      let b1 = hasChangedInRange(midKeys, changedKeys, qStart + 5, qStart + 10);
+      let b2 = hasChangedInRange(midKeys, changedKeys, qStart + 10, qStart + 15);
+      let b3 = hasChangedInRange(midKeys, changedKeys, qStart + 15, qStart + 20);
+      let b4 = hasChangedInRange(midKeys, changedKeys, qStart + 20, qStart + 25);
+      let b5 = hasChangedInRange(midKeys, changedKeys, qStart + 25, qStart + 30);
+      let b6 = hasChangedInRange(midKeys, changedKeys, qStart + 30, qStart + 35);
+      return (!b0 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart)) &&
+             (b0 || !b1 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 5)) &&
+             (b0 || b1 || !b2 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 10)) &&
+             (b0 || b1 || b2 || !b3 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 15)) &&
+             (b0 || b1 || b2 || b3 || !b4 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 20)) &&
+             (b0 || b1 || b2 || b3 || b4 || !b5 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 25)) &&
+             (b0 || b1 || b2 || b3 || b4 || b5 || !b6 || isValidFirstChangedInBlock5(newMap, midKeys, changedKeys, qStart + 30));
+    }
+
+    // Validate middle keys (8..n-3) missed by isValidPantryMapSample when pantryItems is updated.
+    // For incremental updates (<=4 changed keys), validates 100% of changed middle keys across
+    // all 140 middle slots; for bulk sync/join (>4 changed keys, up to 150), validates the first
+    // changed middle key in each touched 35-key quarter to stay safely under 1,000 expressions.
+    function isValidPantryMiddleDiff(newMap, midKeys, changedKeys) {
+      return !changedKeys.hasAny(midKeys) ||
+             (
+               changedKeys.size() <= 4 &&
+               isValidPantryDiffQuarter(newMap, midKeys, changedKeys, 0) &&
+               isValidPantryDiffQuarter(newMap, midKeys, changedKeys, 35) &&
+               isValidPantryDiffQuarter(newMap, midKeys, changedKeys, 70) &&
+               isValidPantryDiffQuarter(newMap, midKeys, changedKeys, 105)
+             ) ||
+             (
+               changedKeys.size() > 4 &&
+               (!hasChangedInRange(midKeys, changedKeys, 0, 35) || isValidFirstChangedInQuarter(newMap, midKeys, changedKeys, 0)) &&
+               (!hasChangedInRange(midKeys, changedKeys, 35, 70) || isValidFirstChangedInQuarter(newMap, midKeys, changedKeys, 35)) &&
+               (!hasChangedInRange(midKeys, changedKeys, 70, 105) || isValidFirstChangedInQuarter(newMap, midKeys, changedKeys, 70)) &&
+               (!hasChangedInRange(midKeys, changedKeys, 105, 140) || isValidFirstChangedInQuarter(newMap, midKeys, changedKeys, 105))
+             );
+    }
+
+    // Validate added/changed pantryItems entries on household updates without rejecting bulk syncs (>10 keys).
+    function isValidPantryDiff(newMap, oldMap) {
+      let diff = newMap.diff(oldMap);
+      let changedKeys = diff.addedKeys().union(diff.changedKeys());
+      let keys = newMap.keys();
+      let n = keys.size();
+      return changedKeys.size() == 0 ||
+             n <= 10 ||
+             isValidPantryMiddleDiff(newMap, keys[8 : n - 2], changedKeys);
+    }
+
+    // Validate optional activeCook broadcast object
+    function isValidActiveCook(cook) {
+      return cook == null || (
+        cook is map &&
+        cook.keys().hasOnly(['dishTitle', 'cookName', 'startedAtMs', 'etaMinutes', 'updatedByUid']) &&
+        cook.keys().hasAll(['dishTitle', 'cookName', 'startedAtMs', 'updatedByUid']) &&
+        cook.dishTitle is string && cook.dishTitle.size() >= 1 && cook.dishTitle.size() <= 200 &&
+        cook.cookName is string && cook.cookName.size() <= 80 &&
+        isValidEpochMs(cook.startedAtMs) &&
+        (!('etaMinutes' in cook) || cook.etaMinutes == null || (cook.etaMinutes is number && cook.etaMinutes >= 0 && cook.etaMinutes <= 1440)) &&
+        isValidUidString(cook.updatedByUid)
+      );
+    }
+
+    // Validate a vote dish option map (optionA / optionB)
+    function isValidVoteOption(opt) {
+      return opt is map &&
+             opt.keys().hasOnly(['id', 'title', 'subtitle', 'timeMinutes', 'sinkSummary', 'cuisineTag']) &&
+             opt.keys().hasAll(['id', 'title', 'timeMinutes']) &&
+             opt.id is string && opt.id.size() >= 1 && opt.id.size() <= 128 &&
+             opt.title is string && opt.title.size() >= 1 && opt.title.size() <= 240 &&
+             (!('subtitle' in opt) || opt.subtitle == null || (opt.subtitle is string && opt.subtitle.size() <= 600)) &&
+             opt.timeMinutes is number && opt.timeMinutes >= 0 && opt.timeMinutes <= 1440 &&
+             (!('sinkSummary' in opt) || opt.sinkSummary == null || (opt.sinkSummary is string && opt.sinkSummary.size() <= 200)) &&
+             (!('cuisineTag' in opt) || opt.cuisineTag == null || (opt.cuisineTag is string && opt.cuisineTag.size() <= 120));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidHousehold(data, householdId) {
+      return hasOnlyAllowedFields([
+               'inviteCode',
+               'createdByUid',
+               'memberUids',
+               'pantryItems',
+               'activeCook',
+               'activeVoteId',
+               'updatedAtMs',
+               'createdAtMs'
+             ]) &&
+             hasRequiredFields([
+               'inviteCode',
+               'createdByUid',
+               'memberUids',
+               'pantryItems',
+               'updatedAtMs',
+               'createdAtMs'
+             ]) &&
+             isValidHouseholdId(data.inviteCode) &&
+             data.inviteCode == householdId &&
+             isValidUidString(data.createdByUid) &&
+             isValidMemberUids(data.memberUids) &&
+             data.pantryItems is map &&
+             data.pantryItems.size() <= 150 &&
+             isValidPantryMapSample(data.pantryItems) &&
+             (!('activeCook' in data) || isValidActiveCook(data.activeCook)) &&
+             (!('activeVoteId' in data) || data.activeVoteId == null || isValidVoteId(data.activeVoteId)) &&
+             isValidEpochMs(data.updatedAtMs) &&
+             isValidEpochMs(data.createdAtMs) &&
+             data.updatedAtMs >= data.createdAtMs;
+    }
+
+    function isValidHouseholdMemberUpdate() {
+      // Existing members can update operational fields (pantryItems/activeCook/activeVoteId)
+      // while leaving memberUids unchanged, remove only themselves when leaving,
+      // or (if household creator) remove inactive members while retaining themselves.
+      return (request.auth.uid in resource.data.memberUids) &&
+             areImmutableFieldsUnchanged(['inviteCode', 'createdByUid', 'createdAtMs']) &&
+             request.resource.data.inviteCode == resource.data.inviteCode &&
+             request.resource.data.createdByUid == resource.data.createdByUid &&
+             request.resource.data.createdAtMs == resource.data.createdAtMs &&
+             request.resource.data.updatedAtMs >= resource.data.createdAtMs &&
+             request.resource.data.updatedAtMs >= resource.data.updatedAtMs - 300000 &&
+             request.resource.data.updatedAtMs <= request.time.toMillis() + 300000 &&
+             request.resource.data.pantryItems.diff(resource.data.pantryItems).affectedKeys().size() <= 150 &&
+             (
+               !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pantryItems']) ||
+               isValidPantryDiff(request.resource.data.pantryItems, resource.data.pantryItems)
+             ) &&
+             (
+               (
+                 request.resource.data.memberUids == resource.data.memberUids &&
+                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                   'pantryItems',
+                   'activeCook',
+                   'activeVoteId',
+                   'updatedAtMs'
+                 ]) &&
+                 (
+                   !request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeCook']) ||
+                   (
+                     request.resource.data.get('activeCook', null) == null &&
+                     (
+                       resource.data.get('activeCook', null) == null ||
+                       resource.data.activeCook.updatedByUid == request.auth.uid ||
+                       request.auth.uid == resource.data.createdByUid
+                     )
+                   ) ||
+                   (
+                     request.resource.data.get('activeCook', null) != null &&
+                     request.resource.data.activeCook.updatedByUid == request.auth.uid &&
+                     request.resource.data.activeCook.startedAtMs >= resource.data.createdAtMs - 300000 &&
+                     request.resource.data.activeCook.startedAtMs <= request.time.toMillis() + 300000
+                   )
+                 )
+               ) ||
+               (
+                 !(request.auth.uid in request.resource.data.memberUids) &&
+                 resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+                 request.resource.data.memberUids.size() + 1 == resource.data.memberUids.size() &&
+                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                   'memberUids',
+                   'updatedAtMs'
+                 ])
+               ) ||
+               (
+                 request.auth.uid == resource.data.createdByUid &&
+                 resource.data.createdByUid in request.resource.data.memberUids &&
+                 resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                   'memberUids',
+                   'updatedAtMs'
+                 ])
+               )
+             );
+    }
+
+    function isValidJoinByInviteCode() {
+      // Joiners add only themselves (up to 8 members), may merge pantry keys without
+      // dropping any existing remote key across the full 150-key limit, and cannot
+      // alter inviteCode, createdByUid, createdAtMs, activeCook, or activeVoteId.
+      return !(request.auth.uid in resource.data.memberUids) &&
+             resource.data.memberUids.size() < 8 &&
+             (request.auth.uid in request.resource.data.memberUids) &&
+             request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+             request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1 &&
+             areImmutableFieldsUnchanged([
+               'inviteCode',
+               'createdByUid',
+               'createdAtMs',
+               'activeCook',
+               'activeVoteId'
+             ]) &&
+             request.resource.data.inviteCode == resource.data.inviteCode &&
+             request.resource.data.createdByUid == resource.data.createdByUid &&
+             request.resource.data.createdAtMs == resource.data.createdAtMs &&
+             request.resource.data.get('activeCook', null) == resource.data.get('activeCook', null) &&
+             request.resource.data.get('activeVoteId', null) == resource.data.get('activeVoteId', null) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'memberUids',
+               'pantryItems',
+               'updatedAtMs'
+             ]) &&
+             resource.data.pantryItems.size() <= 150 &&
+             request.resource.data.pantryItems.size() <= 150 &&
+             request.resource.data.pantryItems.diff(resource.data.pantryItems).removedKeys().size() == 0 &&
+             request.resource.data.pantryItems.diff(resource.data.pantryItems).affectedKeys().size() <= 150 &&
+             (
+               !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pantryItems']) ||
+               isValidPantryDiff(request.resource.data.pantryItems, resource.data.pantryItems)
+             ) &&
+             request.resource.data.updatedAtMs >= resource.data.createdAtMs &&
+             request.resource.data.updatedAtMs >= resource.data.updatedAtMs - 300000 &&
+             request.resource.data.updatedAtMs <= request.time.toMillis() + 300000;
+    }
+
+    function isValidVote(data, voteId) {
+      return hasOnlyAllowedFields([
+               'voteId',
+               'householdId',
+               'creatorUid',
+               'creatorName',
+               'optionA',
+               'optionB',
+               'selectedOptionId',
+               'voterUid',
+               'voterPledgedDishes',
+               'votedAtMs',
+               'createdAtMs',
+               'expiresAtMs'
+             ]) &&
+             hasRequiredFields([
+               'voteId',
+               'creatorUid',
+               'creatorName',
+               'optionA',
+               'optionB',
+               'createdAtMs',
+               'expiresAtMs'
+             ]) &&
+             isValidVoteId(data.voteId) &&
+             data.voteId == voteId &&
+             (!('householdId' in data) || data.householdId == null || isValidHouseholdId(data.householdId)) &&
+             isValidUidString(data.creatorUid) &&
+             data.creatorName is string &&
+             data.creatorName.size() >= 1 &&
+             data.creatorName.size() <= 60 &&
+             isValidVoteOption(data.optionA) &&
+             isValidVoteOption(data.optionB) &&
+             data.optionA.id != data.optionB.id &&
+             (!('selectedOptionId' in data) || data.selectedOptionId == null || (data.selectedOptionId is string && data.selectedOptionId in [data.optionA.id, data.optionB.id])) &&
+             (!('voterUid' in data) || data.voterUid == null || isValidUidString(data.voterUid)) &&
+             (!('voterPledgedDishes' in data) || data.voterPledgedDishes == null || data.voterPledgedDishes is bool) &&
+             (!('votedAtMs' in data) || data.votedAtMs == null || (isValidEpochMs(data.votedAtMs) && data.votedAtMs >= data.createdAtMs && data.votedAtMs <= data.expiresAtMs)) &&
+             isValidEpochMs(data.createdAtMs) &&
+             isValidEpochMs(data.expiresAtMs) &&
+             data.expiresAtMs > data.createdAtMs &&
+             data.expiresAtMs - data.createdAtMs <= 86400000;
+    }
+
+    // ===============================================================
+    // Collection Rules: households/{householdId}
+    // ===============================================================
+
+    match /households/{householdId} {
+      // Allow single-doc fetch by exact 6-char invite code (for join/collision check) or existing member;
+      // strictly forbid collection enumeration.
+      allow get: if isAuthenticated() &&
+                    (isValidHouseholdId(householdId) || (resource != null && request.auth.uid in resource.data.memberUids));
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+                       isValidHouseholdId(householdId) &&
+                       isValidHousehold(request.resource.data, householdId) &&
+                       isOwner(request.resource.data.createdByUid) &&
+                       request.resource.data.memberUids.size() == 1 &&
+                       (request.auth.uid in request.resource.data.memberUids) &&
+                       request.resource.data.createdAtMs >= request.time.toMillis() - 300000 &&
+                       request.resource.data.createdAtMs <= request.time.toMillis() + 300000 &&
+                       request.resource.data.updatedAtMs <= request.time.toMillis() + 300000 &&
+                       (
+                         request.resource.data.get('activeCook', null) == null ||
+                         (
+                           request.resource.data.activeCook.updatedByUid == request.auth.uid &&
+                           request.resource.data.activeCook.startedAtMs >= request.resource.data.createdAtMs - 300000 &&
+                           request.resource.data.activeCook.startedAtMs <= request.time.toMillis() + 300000
+                         )
+                       );
+
+      allow update: if isAuthenticated() &&
+                       isValidHouseholdId(householdId) &&
+                       isValidHousehold(request.resource.data, householdId) &&
+                       (
+                         isValidHouseholdMemberUpdate() ||
+                         isValidJoinByInviteCode()
+                       );
+
+      allow delete: if isAuthenticated() &&
+                       isValidHouseholdId(householdId) &&
+                       (request.auth.uid in resource.data.memberUids) &&
+                       (
+                         isOwner(resource.data.createdByUid) ||
+                         resource.data.memberUids.size() == 1
+                       );
+    }
+
+    // ===============================================================
+    // Collection Rules: votes/{voteId}
+    // ===============================================================
+
+    match /votes/{voteId} {
+      // Allow single-doc fetch for authenticated users (including zero-install anonymous ballot viewers);
+      // strictly forbid ballot enumeration.
+      allow get: if isAuthenticated() && isValidVoteId(voteId);
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+                       isValidVoteId(voteId) &&
+                       isValidVote(request.resource.data, voteId) &&
+                       isOwner(request.resource.data.creatorUid) &&
+                       request.resource.data.get('selectedOptionId', null) == null &&
+                       request.resource.data.get('voterUid', null) == null &&
+                       request.resource.data.get('voterPledgedDishes', false) in [false, null] &&
+                       request.resource.data.get('votedAtMs', null) == null &&
+                       request.resource.data.createdAtMs >= request.time.toMillis() - 300000 &&
+                       request.resource.data.createdAtMs <= request.time.toMillis() + 300000 &&
+                       request.resource.data.expiresAtMs > request.time.toMillis() &&
+                       request.resource.data.expiresAtMs <= request.time.toMillis() + 86400000;
+
+      allow update: if isAuthenticated() &&
+                       isValidVoteId(voteId) &&
+                       isValidVote(request.resource.data, voteId) &&
+                       request.time.toMillis() < resource.data.expiresAtMs &&
+                       areImmutableFieldsUnchanged([
+                         'voteId',
+                         'householdId',
+                         'creatorUid',
+                         'creatorName',
+                         'optionA',
+                         'optionB',
+                         'createdAtMs',
+                         'expiresAtMs'
+                       ]) &&
+                       request.resource.data.voteId == resource.data.voteId &&
+                       request.resource.data.get('householdId', null) == resource.data.get('householdId', null) &&
+                       request.resource.data.creatorUid == resource.data.creatorUid &&
+                       request.resource.data.creatorName == resource.data.creatorName &&
+                       request.resource.data.optionA == resource.data.optionA &&
+                       request.resource.data.optionB == resource.data.optionB &&
+                       request.resource.data.createdAtMs == resource.data.createdAtMs &&
+                       request.resource.data.expiresAtMs == resource.data.expiresAtMs &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'selectedOptionId',
+                         'voterUid',
+                         'voterPledgedDishes',
+                         'votedAtMs'
+                       ]) &&
+                       isOwner(request.resource.data.voterUid) &&
+                       request.auth.uid != resource.data.creatorUid &&
+                       resource.data.get('selectedOptionId', null) == null &&
+                       resource.data.get('voterUid', null) == null &&
+                       resource.data.get('votedAtMs', null) == null &&
+                       request.resource.data.selectedOptionId is string &&
+                       request.resource.data.selectedOptionId in [resource.data.optionA.id, resource.data.optionB.id] &&
+                       request.resource.data.voterPledgedDishes is bool &&
+                       request.resource.data.votedAtMs is number &&
+                       request.resource.data.votedAtMs >= resource.data.createdAtMs &&
+                       request.resource.data.votedAtMs >= request.time.toMillis() - 300000 &&
+                       request.resource.data.votedAtMs <= resource.data.expiresAtMs &&
+                       request.resource.data.votedAtMs <= request.time.toMillis() + 300000;
+
+      allow delete: if isAuthenticated() &&
+                       isValidVoteId(voteId) &&
+                       isOwner(resource.data.creatorUid);
+    }
+
+    // ===============================================================
+    // Catch-All Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

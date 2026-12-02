@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Privacy Policy — MoodBite</title>
+    <meta
+      name="description"
+      content="MoodBite Privacy Policy: local-first kitchen inventory, recipe generation, voice processing, and data deletion controls."
+    />
+    <meta name="theme-color" content="#fbfaf8" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <style>
+      :root {
+        --bg: #fbfaf8;
+        --card: #ffffff;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --border: #e7e5e4;
+        --primary: #c84b31;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141210;
+          --card: #1c1917;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --border: #292524;
+          --primary: #e06d53;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg);
+        color: var(--fg);
+        line-height: 1.65;
+        padding: 2rem 1rem 4rem;
+      }
+      .container {
+        max-width: 680px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 2rem 1.75rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--primary);
+        text-decoration: none;
+        margin-bottom: 1rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin: 0 0 0.25rem;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        font-size: 0.875rem;
+        color: var(--muted);
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 1.75rem;
+        margin-bottom: 0.5rem;
+      }
+      p, li {
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+      strong {
+        color: var(--fg);
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      .footer {
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.85rem;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      a {
+        color: var(--primary);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <a href="/" class="brand">← Back to MoodBite</a>
+      <h1>Privacy Policy</h1>
+      <div class="meta">Effective Date: October 2026 • Application: MoodBite (<code>com.moodbite.app</code>)</div>
+
+      <h2>1. Overview &amp; Local-First Architecture</h2>
+      <p>
+        MoodBite ("we", "our", or "the App") is designed as a privacy-first, local-first kitchen companion.
+        <strong>No user account, registration, email address, or personal profile is required</strong> to use MoodBite.
+        Your kitchen pantry inventory, saved recipes, cooking history, 3-night meal plans, dietary preferences, and active cooking session timers are stored locally on your device using browser storage (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>, and offline PWA <code>CacheStorage</code>).
+      </p>
+
+      <h2>2. Information Processed During Online Features</h2>
+      <p>
+        MoodBite can operate 100% offline using its deterministic culinary grammar engine. When you use online AI-assisted generation, cloud voice narration, or optional household collaboration, only the minimum functional payload required to fulfill your request is transmitted over encrypted HTTPS (TLS):
+      </p>
+      <ul>
+        <li><strong>Recipe &amp; Meal Plan Generation (<code>/api/generate</code>):</strong> Transmits your selected ingredient names/quantities, selected cookware, serving count, culinary mood/vibe tags, and dietary/allergen filters to generate tailored cooking instructions.</li>
+        <li><strong>Step Narration (<code>/api/tts</code>):</strong> Transmits the text of the active recipe step to synthesize spoken audio instructions.</li>
+        <li><strong>Optional Household Sync &amp; Partner Dinner Voting (Firebase Anonymous Auth &amp; Cloud Firestore):</strong> When you explicitly create or join a 6-character household invite code or share a Partner Vibe Vote ballot, MoodBite signs in anonymously via Firebase Authentication (no email or password required) and stores your anonymous UID, optional cook display name, shared pantry items, active cook status banner, and 12-hour dinner vote ballots in Google Cloud Firestore.</li>
+        <li><strong>Rate-Limiting &amp; Abuse Prevention:</strong> Our API gateway temporarily processes the request IP address in volatile server memory (for 60 seconds) solely to enforce fair-use rate limits and prevent automated abuse. IP logs are never sold or linked to personal identities.</li>
+      </ul>
+
+      <h2>3. Microphone Permission (<code>android.permission.RECORD_AUDIO</code>)</h2>
+      <p>
+        MoodBite requests microphone access only when you explicitly tap the <strong>Instant Voice Dump</strong> microphone button or activate <strong>Hands-Free Kitchen Voice Commands</strong> (push-to-talk or voice navigation during cooking).
+      </p>
+      <ul>
+        <li>Audio is processed transiently via your device's native speech recognition service (<code>android.speech.RecognitionService</code> / Web Speech API) to convert speech into ingredient names or kitchen step commands (e.g., <em>"Next step"</em>, <em>"Start timer"</em>).</li>
+        <li>MoodBite <strong>never records, stores, or uploads raw audio files</strong> for background listening, marketing, or third-party profiling.</li>
+      </ul>
+
+      <h2>4. Data Sharing &amp; Third-Party Services</h2>
+      <p>
+        We do <strong>not</strong> sell, rent, or trade your data, and MoodBite contains <strong>zero third-party advertising SDKs or behavioral ad trackers</strong>. Strictly to fulfill user-initiated features:
+      </p>
+      <ul>
+        <li><strong>OpenRouter:</strong> Processes de-identified culinary prompts during online recipe generation.</li>
+        <li><strong>Google Cloud Text-to-Speech:</strong> Synthesizes spoken audio during optional Studio narration mode.</li>
+        <li><strong>Google Firebase Authentication &amp; Cloud Firestore:</strong> Stores anonymous session identifiers, synced household pantry items, and ephemeral 12-hour Partner Vibe Vote ballots when you opt into household sync or voting.</li>
+      </ul>
+
+      <h2>5. Data Portability, Export &amp; Complete Data Deletion</h2>
+      <p>
+        You have immediate, self-service control over your data at all times inside <strong>Settings → Data Privacy &amp; Storage</strong>:
+      </p>
+      <ul>
+        <li><strong>Export My Cooking Data:</strong> Download a complete, human-readable JSON backup of your pantry, preferences, plans, and cooking history.</li>
+        <li><strong>Erase All Kitchen Data:</strong> Permanently wipes all local <code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code> sessions, cached TTS audio, and preferences from your device in one tap (or by uninstalling the application), and automatically leaves your active cloud household (removing your anonymous UID from <code>memberUids</code>, or deleting the household document if you were the last member; shared pantry items remain visible to other household members who stay in the household until edited or removed).</li>
+      </ul>
+
+      <h2>6. Children's Privacy</h2>
+      <p>
+        MoodBite is a general-audience culinary utility and does not knowingly collect personal information from children under the age of 13.
+      </p>
+
+      <h2>7. Contact &amp; Updates</h2>
+      <p>
+        We may update this Privacy Policy to reflect operational or regulatory changes. The current version is always accessible both in-app (under <em>Settings → Privacy Policy</em>) and at <code>/privacy.html</code>. For privacy inquiries, please contact the developer via the support contact listed on the Google Play Store listing for <strong>MoodBite</strong> (<code>com.moodbite.app</code>).
+      </p>
+
+      <div class="footer">
+        <span>MoodBite Kitchen Execution System</span>
+        <a href="/terms.html">Terms of Service →</a>
+      </div>
+    </main>
+  </body>
+</html>

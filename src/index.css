@@ -1,0 +1,18 @@
+@import "./styles.css";
+
+/* Prevent Android WebView accidental text selection and callouts on interactive controls */
+button,
+[role="button"],
+a,
+summary,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.badge,
+.chip,
+[data-slot="badge"],
+[data-clickable="true"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

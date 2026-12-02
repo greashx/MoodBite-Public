@@ -1,0 +1,703 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --breakpoint-xs: 23.4375rem;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader", "DM Sans", serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --spacing-fib-xs: 0.3125rem;
+  --spacing-fib-sm: 0.5rem;
+  --spacing-fib-md: 0.8125rem;
+  --spacing-fib-lg: 1.3125rem;
+  --spacing-fib-xl: 2.125rem;
+  --spacing-fib-2xl: 3.4375rem;
+  --spacing-fib-3xl: 5.5625rem;
+  --leading-golden: 1.618;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  /* Fibonacci Spacing Scale Tokens */
+  --space-fib-xs: 0.3125rem;
+  --space-fib-sm: 0.5rem;
+  --space-fib-md: 0.8125rem;
+  --space-fib-lg: 1.3125rem;
+  --space-fib-xl: 2.125rem;
+  --space-fib-2xl: 3.4375rem;
+  --space-fib-3xl: 5.5625rem;
+
+  /* Golden Ratio (phi ≈ 1.618) Spatial & Typography Tokens */
+  --golden-ratio: 1.618;
+  --leading-golden: 1.618;
+  --phi-primary: 61.8%;
+  --phi-secondary: 38.2%;
+
+  /* MoodBite Editorial Culinary Studio: warm parchment canvas, burnt terracotta primary, toasted ceramic neutrals */
+  --background: oklch(0.982 0.009 82);
+  --foreground: oklch(0.185 0.012 52);
+  --card: oklch(0.996 0.004 85);
+  --card-foreground: oklch(0.185 0.012 52);
+  --popover: oklch(0.996 0.004 85);
+  --popover-foreground: oklch(0.185 0.012 52);
+  --primary: oklch(0.51 0.165 35);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.952 0.013 78);
+  --secondary-foreground: oklch(0.22 0.015 55);
+  --muted: oklch(0.942 0.013 78);
+  --muted-foreground: oklch(0.45 0.018 62);
+  --accent: oklch(0.935 0.022 72);
+  --accent-foreground: oklch(0.20 0.015 52);
+  --destructive: oklch(0.55 0.21 28);
+  --destructive-foreground: oklch(0.99 0.005 85);
+  --border: oklch(0.885 0.016 76 / 65%);
+  --input: oklch(0.885 0.016 76 / 75%);
+  --ring: oklch(0.51 0.165 35);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+.dark {
+  /* Warm Culinary Studio Dark: deep roasted espresso canvas, warm parchment ink, glazed ceramic cards */
+  --background: oklch(0.155 0.012 48);
+  --foreground: oklch(0.962 0.009 78);
+  --card: oklch(0.205 0.014 48);
+  --card-foreground: oklch(0.962 0.009 78);
+  --popover: oklch(0.205 0.014 48);
+  --popover-foreground: oklch(0.962 0.009 78);
+  --primary: oklch(0.635 0.175 36);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.25 0.015 50);
+  --secondary-foreground: oklch(0.95 0.01 78);
+  --muted: oklch(0.245 0.014 50);
+  --muted-foreground: oklch(0.70 0.02 68);
+  --accent: oklch(0.28 0.022 52);
+  --accent-foreground: oklch(0.962 0.009 78);
+  --destructive: oklch(0.64 0.20 28);
+  --destructive-foreground: oklch(0.99 0.005 85);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.635 0.175 36);
+  --chart-1: oklch(0.64 0.185 34);
+  --chart-2: oklch(0.72 0.14 65);
+  --chart-3: oklch(0.6 0.118 184.704);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.18 0.012 45);
+  --sidebar-foreground: oklch(0.965 0.008 75);
+  --sidebar-primary: oklch(0.64 0.185 34);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.25 0.015 48);
+  --sidebar-accent-foreground: oklch(0.965 0.008 75);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.64 0.185 34);
+}
+
+/* Smooth transition when toggling themes */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease !important;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    touch-action: manipulation;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* Multilingual Typography & Rhythm: Prevent glyph collisions in Cyrillic & German compound words */
+  html[lang="ru"],
+  html[lang="de"] {
+    letter-spacing: 0.005em;
+    word-spacing: 0.015em;
+    text-rendering: optimizeLegibility;
+  }
+
+  html[lang="ru"] h1,
+  html[lang="ru"] h2,
+  html[lang="ru"] h3,
+  html[lang="ru"] h4,
+  html[lang="ru"] h5,
+  html[lang="ru"] h6,
+  html[lang="de"] h1,
+  html[lang="de"] h2,
+  html[lang="de"] h3,
+  html[lang="de"] h4,
+  html[lang="de"] h5,
+  html[lang="de"] h6 {
+    letter-spacing: 0.005em !important;
+    word-spacing: 0.02em;
+    line-height: 1.28;
+  }
+
+  /* Russian: clean geometric display typography for wide Cyrillic letterforms */
+  html[lang="ru"] {
+    --font-display: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* Eliminate clumping caused by tight tracking in localized contexts */
+  html[lang="ru"] .tracking-tight,
+  html[lang="ru"] .tracking-tighter,
+  html[lang="de"] .tracking-tight,
+  html[lang="de"] .tracking-tighter {
+    letter-spacing: 0.005em !important;
+  }
+
+  /* Uppercase kickers and tags in Russian and German */
+  html[lang="ru"] .editorial-kicker,
+  html[lang="de"] .editorial-kicker {
+    letter-spacing: 0.06em !important;
+    word-spacing: 0.04em;
+    line-height: 1.35;
+  }
+
+  /* Fluid wrapping and hyphenation */
+  html[lang="ru"] p,
+  html[lang="ru"] span,
+  html[lang="ru"] label,
+  html[lang="de"] p,
+  html[lang="de"] span,
+  html[lang="de"] label {
+    overflow-wrap: break-word;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+}
+
+@layer utilities {
+  /* Native Mobile Touch & Glassmorphism Utilities */
+  .active-press {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, box-shadow 140ms ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .active-press:active {
+    transform: scale(0.975);
+  }
+  .glass-dock {
+    background: color-mix(in oklch, var(--background) 88%, transparent);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: 0 -8px 30px -12px rgba(28, 25, 23, 0.08);
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .hairline-border,
+  .border-hairline {
+    border-width: 1px;
+    border-style: solid;
+    border-color: color-mix(in oklch, var(--border) 75%, transparent);
+  }
+
+  /* Editorial Culinary Studio Surface & Elevation Utilities */
+  .editorial-card {
+    background-color: var(--card);
+    border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+    box-shadow:
+      0 1px 2px rgba(28, 25, 23, 0.035),
+      0 6px 20px -4px rgba(28, 25, 23, 0.055),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  .dark .editorial-card {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.25),
+      0 8px 24px -4px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .editorial-well {
+    background-color: color-mix(in oklch, var(--muted) 65%, var(--background));
+    border: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+    box-shadow: inset 0 1px 2px rgba(28, 25, 23, 0.04);
+  }
+  .dark .editorial-well {
+    background-color: color-mix(in oklch, var(--muted) 55%, var(--background));
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .editorial-kicker {
+    font-family: var(--font-sans);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted-foreground);
+  }
+  .editorial-button-primary {
+    background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 94%, white 6%) 0%, var(--primary) 100%);
+    color: var(--primary-foreground);
+    box-shadow:
+      0 1px 2px rgba(28, 25, 23, 0.12),
+      0 6px 16px -3px color-mix(in oklch, var(--primary) 38%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .no-scrollbar,
+  .hide-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Golden Ratio & Harmonic Spatial Utilities */
+  .leading-golden {
+    line-height: 1.618;
+  }
+  .phi-primary-flex {
+    flex: 61.8 1 0%;
+  }
+  .phi-secondary-flex {
+    flex: 38.2 1 0%;
+    flex-grow: 0;
+    flex-basis: auto;
+    max-height: max-content;
+  }
+  .phi-primary-h {
+    height: 61.8%;
+  }
+  .phi-secondary-h {
+    height: 38.2%;
+  }
+  .phi-primary-w {
+    width: 61.8%;
+  }
+  .phi-secondary-w {
+    width: 38.2%;
+  }
+  .phi-primary-weight {
+    position: relative;
+    min-width: 0;
+  }
+  .phi-secondary-weight {
+    position: relative;
+    min-width: 0;
+  }
+  .phi-primary-deck {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+  }
+  .phi-secondary-dock {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Boundary Utilities & Zero-Collision Layout Enforcers */
+  .input-collision-safe {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+  }
+  .text-boundary-guard {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
+
+/* Recipe Step Transition Animations (Mobile-Optimized GPU Accelerated) */
+@keyframes stepSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes stepSlideInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.step-transition-next {
+  animation: stepSlideInRight 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.step-transition-prev {
+  animation: stepSlideInLeft 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-transition-next,
+  .step-transition-prev {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Safe-area utility classes for native mobile shell */
+.safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+}
+
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+}
+
+.safe-area-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.overscroll-contain-y {
+  overscroll-behavior-y: none;
+}
+
+/* 3-Step Wizard Horizontal Slide Animations */
+@keyframes wizardSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wizardSlideInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wizard-step-next {
+  animation: wizardSlideInRight 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wizard-step-prev {
+  animation: wizardSlideInLeft 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step-next,
+  .wizard-step-prev {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Directional Screen Push & Pop Transitions (Hardware-Accelerated 3D) */
+@keyframes screenSlideForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(40px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes screen-slide-forward {
+  0% {
+    opacity: 0;
+    transform: translate3d(40px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes screenSlideBackward {
+  0% {
+    opacity: 0;
+    transform: translate3d(-40px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes screen-slide-backward {
+  0% {
+    opacity: 0;
+    transform: translate3d(-40px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.screen-slide-forward {
+  animation: screenSlideForward 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.screen-slide-backward {
+  animation: screenSlideBackward 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-slide-forward,
+  .screen-slide-backward {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Food Safety Gate Shake Animation */
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-6px);
+  }
+  40%, 80% {
+    transform: translateX(6px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Prevent Android WebView accidental text selection and callouts on interactive controls */
+button,
+[role="button"],
+a,
+summary,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.badge,
+.chip,
+[data-slot="badge"],
+[data-clickable="true"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Sonner Toast container safe-area, z-index elevation, and swipe-to-close touch ergonomics */
+[data-sonner-toaster] {
+  z-index: 99999 !important;
+  top: max(1.75rem, env(safe-area-inset-top, 28px)) !important;
+}
+
+[data-sonner-toast][data-visible="true"] {
+  pointer-events: auto !important;
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  cursor: grab;
+}
+
+[data-sonner-toast][data-swiping="true"] {
+  cursor: grabbing;
+}
+
+[data-sonner-toast] * {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Editorial Culinary Studio Choreographed Staggered Reveals & Morphs */
+@keyframes editorialRevealUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tierContentMorph {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes chipPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes editorialFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.stagger-reveal-1 {
+  animation: editorialRevealUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 20ms both;
+}
+
+.stagger-reveal-2 {
+  animation: editorialRevealUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+}
+
+.stagger-reveal-3 {
+  animation: editorialRevealUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.stagger-reveal-4 {
+  animation: editorialRevealUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both;
+}
+
+.tier-content-morph {
+  animation: tierContentMorph 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chip-pop-in {
+  animation: chipPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.editorial-float {
+  animation: editorialFloat 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-reveal-1,
+  .stagger-reveal-2,
+  .stagger-reveal-3,
+  .stagger-reveal-4,
+  .tier-content-morph,
+  .chip-pop-in,
+  .editorial-float {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
