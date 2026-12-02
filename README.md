@@ -1,186 +1,168 @@
-# MoodBite 🍳
+# MoodBite
 
-> **The Stateful, Ultra-Reliable Weeknight Dinner Execution System.**  
-> Tell MoodBite what you have in your fridge — get an achievable, delicious dinner in 15–25 minutes with zero food waste, hands-free voice guidance, deterministic culinary physics, and adaptive mid-cook first-aid.
+**Local-first weeknight dinner execution system with deterministic culinary grammar, hands-free voice guidance, and multi-night fridge depletion.**
 
----
-
-## 🎯 Product Direction: The Weeknight Execution System
-
-MoodBite is built for tired home cooks facing a fridge full of random items after a long workday. Rather than serving up aspirational 90-minute recipes or generic AI lists, MoodBite operates as an **auditable, deterministic, local-first kitchen co-pilot**:
-
-1. **Intake Under 45 Seconds**: Fast voice dumps, starter pantry profiles, and rapid quantity tweaks ("Quantity uncertain — tap to set").
-2. **Preflight Trust Contract**: Hard status gates (🟢 `READY`, 🟡 `CONDITIONAL`, 🔴 `BLOCKED`) with 1-tap in-pantry substitutions and allergen guards before heat touches a pan.
-3. **Chef-Grade Culinary Grammar**: Deterministic archetypes structured on sound culinary physics (`base + protein + veg + sauce/fat + acid + finish`), Maillard fond prep, dense-before-leafy vegetable sequencing, and sodium-aware salt withholding.
-4. **Multi-Day Fridge Depletion Arc**: Sequential 3-night dinner plans with automatic pantry inventory deduction upon meal completion and culinary false-positive protection.
-5. **Hands-Free Kitchen Execution**: Push-to-talk voice commands, audible step-by-step TTS narration, touch parity, and native wake lock.
-6. **Adaptive Mid-Cook First-Aid**: 1-tap SOS recovery (`SCORCH`, `BROKEN_EMULSION`, `OVER_SALTED`, `UNDERCOOKED`) and dynamic tier switching (`Chef` $\leftrightarrow$ `Basic` $\leftrightarrow$ `Lazy`) strictly retaining biological safety gates.
-7. **Local-First Crash Recovery**: Full session state and timer recovery via event-sourced logs across browser reloads or device crashes.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![React 19](https://img.shields.io/badge/React-19-149eca.svg)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6.svg)](https://www.typescriptlang.org/)
+[![Capacitor 8](https://img.shields.io/badge/Capacitor-8-119eff.svg)](https://capacitorjs.com/)
+[![Offline-First](https://img.shields.io/badge/Engine-Offline--First-2ea44f.svg)](#architecture)
 
 ---
 
-## 🌟 Key Architecture & Capabilities
+## Overview
 
-### 1. Preflight Trust Contract (Visible Validation Gate)
-Before turning on a stove, MoodBite validates feasibility through a formal **Preflight Trust Contract**:
-- **Hard Status Gates**:
-  - 🟢 **READY**: All required structural ingredients and proteins are verified in your kitchen.
-  - 🟡 **CONDITIONAL**: Missing required items have immediate 1-tap in-pantry substitutes available.
-  - 🔴 **BLOCKED**: Core ingredients missing without substitutes or strict mode policy violation.
-- **Three-Card Auditable Breakdown**:
-  - **Confirmed in Kitchen**: Quantities and portions verified; voice/quick-dump items receive an interactive badge (*"Quantity uncertain — tap to set"*).
-  - **Assumed Pantry Staples**: Cooking fats, seasonings, and water bounded strictly by active mode (`strict`, `staples`, or `inspire`).
-  - **Missing Required**: Explicit culinary metadata (`function`, `culinaryEffect`, `feasibilityNote`, `safeSubstitute`). **Conditionally omitted when zero ingredients are missing.**
-- **Soft Warning & Resolution Gate**: 1-tap swap buttons for in-pantry alternatives, paired with a secondary *"Proceed anyway"* override option.
-
-### 2. Chef-Grade Culinary Grammar Engine
-MoodBite features a deterministic culinary grammar engine producing valid executable `StepNode` state graphs:
-- **Maillard Fond Prep (`isRawProtein`)**: Injects paper-towel surface drying steps before browning whole proteins (chicken breast, steak, pork, salmon) to prevent moisture flash-steaming.
-- **Dense-Before-Leafy Vegetable Sequencing**: Classifies produce so dense root vegetables cook alongside proteins, while tender leafy greens (spinach, arugula, herbs) are folded in during the final 1–2 minutes to preserve texture.
-- **Sodium-Aware Salt Withholding (`detectSodiumHeavySource`)**: Detects concentrated sodium sources (soy sauce, chicken broth, miso, parmesan, fish sauce) and instructs tasting before salting to prevent over-concentration.
-- **Anti-Repetition Flavor Profile Rotation (`FlavorProfile`)**:
-  - Six distinct culinary flavor profiles: `herb-garlic`, `tomato-acidic`, `soy-ginger`, `spiced-curry`, `smoky-citrus`, and `homestyle-savory`.
-  - Suppresses consecutive meals from repeating the same profile.
-- **Zero-Latency Offline Fallbacks**: Synthesizes complete recipes locally with valid `StepNode` graphs and heat levels with zero internet connection.
-
-### 3. "Cook Down the Fridge" Multi-Day Depletion Arc
-- **Multi-Night Sequencing**: When 3+ ingredients are present, MoodBite plans a coordinated 3-night trajectory designed to deplete 100% of perishables without flavor fatigue.
-- **Automatic Pantry Inventory Deduction (`LocalRepository.recordSessionComplete`)**: Completing a cook session automatically deducts consumed ingredients from `moodbite_pantry_v1` while preserving items flagged as *"Still have"*.
-- **Culinary False-Positive Depletion Prevention**: Transformer category gating (`INGREDIENT_FORM_TRANSFORMERS`) and botanical distinct pairs (`BOTANICAL_DISTINCT_PAIRS`):
-  - `Fish Sauce` does **not** deplete fresh `Fish`.
-  - `Rice Vinegar` / `Rice Noodles` do **not** deplete dry `Rice`.
-  - `Garlic Powder` does **not** deplete fresh `Garlic`.
-  - `Green Onion` does **not** deplete yellow/red `Onion`.
-  - `Sweet Potato` does **not** deplete regular `Potato`.
-  - `Butter Lettuce` does **not** deplete dairy `Butter`.
-- **Dynamic Next-Night Options**: Filters remaining plan dishes against surviving inventory, automatically regenerating candidate dishes if earlier nights exhausted key proteins or bases.
-
-### 4. Live Cooking Mode & Hands-Free Kitchen Ergonomics
-- **Push-to-Talk Kitchen Voice Commands**:
-  - Synchronous `isPttPressedRef` tracking eliminates mic permission race conditions.
-  - Native touch isolation (`touchAction: "none"`, `onContextMenu` suppression) prevents mobile callout menus during button hold.
-  - Supported phrases:
-    - `"Next step"` / `"Done"` → Advance to next step
-    - `"Previous step"` / `"Back"` → Return to previous step
-    - `"Repeat instructions"` → Re-read current step aloud
-    - `"Start timer"` / `"Pause timer"` / `"Reset timer"` → Active timer control
-    - `"SOS it is burning"` → Open emergency first-aid drawer
-- **100% Touch & Voice Parity**: Every action operable hands-free via voice is equally accessible via single-tap touch controls.
-- **Audible Step Narration ("Read Step")**: Crystal-clear TTS narration that expands culinary shorthand (`tbsp` → *tablespoons*, `1/2` → *half*) and reads sensory cues aloud.
-
-### 5. Adaptive Mid-Cook Tier Switching & 1-Tap SOS First-Aid
-- **Dynamic Tier Switching (`Chef` $\leftrightarrow$ `Basic` $\leftrightarrow$ `Lazy`)**:
-  - Dynamically simplifies or expands cooking steps via `transformTierGraph`.
-  - **Biological Food Safety Invariant**: Strictly retains all USDA biological safety gates (poultry 74°C, seafood 63°C, mince 71°C) even when collapsing down to the Lazy tier.
-- **1-Tap Emergency SOS Recovery Drawer**:
-  - 🚨 **SCORCH**: Kill heat, remove burnt fond, downstream heat reduction, withhold salt.
-  - 🚨 **BROKEN_EMULSION**: Remove from heat, whisk cold ice cube or warm water, prohibit high heat.
-  - 🚨 **OVER_SALTED**: Strip subsequent salt steps, inject acid/dairy buffering.
-  - 🚨 **UNDERCOOKED**: Lower heat, cover with lid, enforce biological doneness temperature gate.
-
-### 6. Local-First Session Crash Recovery & Reducers
-- **Event-Sourced `CookSession`**:
-  - Stateful session reducer (`cookSessionReducer`) tracking `PREFLIGHT` $\rightarrow$ `COOKING` $\rightarrow$ `PAUSED` $\rightarrow$ `COMPLETE` $\rightarrow$ `ABANDONED`.
-  - Replays events sequentially across simulated crashes or unexpected browser terminations.
-- **Immediate Crash Restoration**: `LocalRepository.getActiveCookSession()` automatically restores step position, active tier, timers, and verified safety gates on mount.
-
-### 7. Cloud Cost & Latency Boundary Controls
-- **Deterministic Zero-Cost Routing**: Strict single-ingredient requests without vibe overrides (or requests with `preferDeterministic: true` / offline mode) bypass LLM network requests, returning instant deterministic recipes ($<1$s response, $\$0.00$ cloud cost).
-- **Capped Token Budgets**:
-  - Hydration: 2,200 tokens
-  - Alternate generation: 1,000 tokens
-  - Roulette: 700 tokens
-- **Timeout & Circuit Breaker Cascade**: Fails fast to offline archetypes if OpenRouter models time out or trip the circuit breaker.
-- **Telemetry Ingestion**: Every API response embeds telemetry headers (`X-MoodBite-Provider`, `X-MoodBite-Latency-Ms`, `X-MoodBite-Estimated-Cost-USD`, `X-MoodBite-Tokens-Total`).
+MoodBite turns whatever is currently in your fridge into an executable 15–25 minute weeknight meal plan without requiring an account or cloud connectivity. Every generated recipe passes through an auditable preflight gate, enforces biological food-safety temperatures, and runs on a deterministic culinary execution graph (`Engine 3.0`) with optional AI enhancement when an API key is configured.
 
 ---
 
-## 🛠️ Tech Stack
+## Core Capabilities
 
-- **Client Framework**: React 19, [TanStack Start](https://tanstack.com/start), [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query)
-- **Styling & Components**: Tailwind CSS v4, Radix UI Primitives, Lucide Icons, Sonner Toasts
-- **Voice & Narration**: Web Speech API (`SpeechRecognition`, `SpeechSynthesis`), Web Audio API chimes
-- **Mobile Engine**: [Capacitor 8](https://capacitorjs.com/) (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/haptics`)
-- **Backend & Server**: Nitro, Vite 8, Cloudflare Pages/Workers compatibility
-- **Safety & Validation**: Zod runtime schemas, USDA biological safety invariants, allergen blocker taxonomy
-- **Testing**: Node test runner with `vite-node` across 78 golden fixture tests and 17 regression suites
+| Capability | Description |
+| :--- | :--- |
+| **Pantry Intake & Preflight Gate** | Fast text/voice pantry dumps with typo normalization, hard allergen blocking, and a three-state feasibility gate (`READY`, `CONDITIONAL`, `BLOCKED`) offering 1-tap in-pantry substitutions before cooking starts. |
+| **Deterministic Culinary Engine (Engine 3.0)** | Synthesizes structured execution DAGs (`StepNode` graphs) with Maillard surface-prep steps, dense-before-leafy produce sequencing, sodium-aware salting, and zero-latency offline generation. |
+| **3-Night Fridge Depletion** | Coordinates multi-night dinner arcs to finish perishables first, automatically deducting consumed ingredients on completion while preventing false-positive depletion (e.g., *Fish Sauce* vs. *Fish*, *Garlic Powder* vs. *Garlic*). |
+| **Hands-Free Cooking Mode** | Push-to-talk voice commands (*"Next step"*, *"Start timer"*, *"Repeat instructions"*, *"SOS it is burning"*), step-by-step TTS narration, native wake lock, and crash-resilient session recovery. |
+| **Live Tier Switching & SOS First-Aid** | Mid-cook switching across `Chef`, `Basic`, and `Lazy` execution tiers while preserving USDA food-safety gates, plus 1-tap recovery playbooks (`SCORCH`, `BROKEN_EMULSION`, `OVER_SALTED`, `UNDERCOOKED`). |
+| **Localization & Optional Household Sync** | Full UI and culinary dictionary support in English (`en`), Russian (`ru`), and German (`de`), plus opt-in anonymous Firebase household pantry sync and 12-hour dinner vote ballots. |
 
 ---
 
-## 🚀 Getting Started
+## Architecture
+
+```mermaid
+flowchart LR
+    Client["Web / Capacitor Client<br/>(React 19 + TanStack Start)"]
+    Engine["Engine 3.0<br/>(Deterministic Offline DAG)"]
+    API["Nitro / H3 Server<br/>(/api/session, /api/generate, /api/tts, /api/firebase-config)"]
+    Cloud["Optional Cloud Services<br/>(OpenRouter, Cloud TTS, Firestore)"]
+
+    Client -->|"Offline / Prefer Deterministic"| Engine
+    Client -->|"HMAC Session + Optional App Check"| API
+    API -->|"Live AI / TTS / Runtime Config"| Cloud
+    API -.->|"Timeout / Circuit Breaker Fallback"| Engine
+```
+
+- **Zero-Cost Offline Default**: Runs 100% locally in the browser or Android WebView when offline, when no API key is configured, or when deterministic mode is selected.
+- **Fail-Closed Server Guards**: Production endpoints validate `ALLOWED_ORIGINS` CORS policies, enforce body size limits and sliding-window rate limits, and verify origin-bound `X-MoodBite-Session` HMAC tokens minted via `POST /api/session`.
+
+---
+
+## Tech Stack
+
+- **Frontend**: React 19, TanStack Start, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI, Lucide Icons, Sonner, Embla Carousel, Vaul
+- **Mobile**: Capacitor 8 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/haptics`, Speech Recognition & TTS plugins)
+- **Server & Build**: Nitro, Vite 8, H3, Zod runtime schemas
+- **Testing**: Node.js test runner with `vite-node` across 66 automated test suites
+
+---
+
+## Getting Started
 
 ### Prerequisites
-- **Node.js** (v20+ recommended)
-- **npm** (or bun)
-- *(Optional for Android)*: **Android Studio** with Android SDK and JDK 17/21
 
-### Installation
+- **Node.js** v20+ and **npm**
+- *(Optional for Android builds)* **Android Studio** with Android SDK and **JDK 21**
+
+### Quick Start
 
 ```sh
-# Clone repository
 git clone https://github.com/greashx/MoodBite-Public.git
 cd MoodBite-Public
-
-# Install dependencies
 npm install
+npm run dev
 ```
+
+MoodBite runs **100% offline with zero API keys** using its deterministic culinary engine.
 
 ### Environment Variables
-Copy `.env.example` to `.env` and configure your API keys and production security settings:
-```sh
-OPENROUTER_API_KEY=your_openrouter_key
-MOODBITE_API_SESSION_SECRET=your_32_byte_shared_secret
-REQUIRE_EXPLICIT_SESSION_SECRET=true
-REQUIRE_APP_CHECK=false
-FIREBASE_PROJECT_NUMBER=
-```
-*(MoodBite functions 100% offline using its deterministic culinary grammar engine if no API keys are provided).*
+
+Copy `.env.example` to `.env` if you want to enable optional cloud features:
+
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `OPENROUTER_API_KEY` | No | Server-side OpenRouter key for AI recipe generation (`server/api/generate.post.ts`). Never exposed to client bundles. |
+| `VITE_API_BASE_URL` | No | Hosted backend base URL for native Capacitor builds pointing to an external server. |
+| `MOODBITE_API_SESSION_SECRET` | Prod | 32+ byte shared HMAC secret for guest session tokens across server replicas. |
+| `REQUIRE_EXPLICIT_SESSION_SECRET` | No | Set to `"true"` in production to fail fast if `MOODBITE_API_SESSION_SECRET` is unset. |
+| `REQUIRE_APP_CHECK` | No | Set to `"true"` alongside `FIREBASE_PROJECT_NUMBER` to require Firebase App Check tokens. |
+| `FIREBASE_PROJECT_NUMBER` | No | Firebase project number used to verify App Check JWTs. |
+| `ALLOWED_ORIGINS` | No | Comma-separated additional allowed CORS origins. |
 
 ---
 
-## 📜 Available Scripts
+## Available Scripts
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Start local Vite development server with API proxy |
-| `npm run build` | Compile client and SSR production bundles + pre-render static HTML |
-| `npm run preview` | Preview production build locally |
-| `npm run typecheck` | Run strict TypeScript compiler verification (`tsc --noEmit`) |
-| `npm run test` | Run full test suite across all automated test files |
-| `npx vite-node --script tests/goldenFixtureReliability.test.ts` | Run core launch-gate golden fixture tests |
-| `npm run verify` | Complete pre-commit verification (`lint && typecheck && test && build`) |
+| `npm run dev` | Start the local Vite dev server with API proxy |
+| `npm run build` | Build client and SSR production bundles and static `dist/index.html` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint with zero-warning tolerance |
+| `npm run typecheck` | Run TypeScript typechecking (`tsc --noEmit`) |
+| `npm run test` | Run all 66 automated test suites |
+| `npm run test:bench` | Run heavy stress and benchmark test suites |
+| `npm run verify` | Run `lint && typecheck && test && build` |
 | `npm run format` | Format codebase with Prettier |
-| `npm run lint` | Run ESLint checks |
-
-### Android Scripts
-
-| Command | Description |
-| :--- | :--- |
-| `npm run cap:build` | Build production bundle, generate static index, and sync to Android |
-| `npm run cap:sync` | Sync web assets and plugins to `android/` |
-| `npm run cap:android` | Launch app on an Android emulator or connected device |
-| `npm run cap:open` | Open the `android/` project in Android Studio |
+| `npm run cap:build` | Build web assets and sync into `android/` |
+| `npm run cap:sync` | Sync web assets and Capacitor plugins to `android/` |
+| `npm run cap:android` | Open the Android project in Android Studio |
+| `npm run cap:apk:release` | Build web assets, sync, and assemble a release APK |
 
 ---
 
-## 📱 Building the Android APK
+## Android Build
 
-1. **Build and sync production assets**:
+1. Build and sync web assets:
    ```sh
    npm run cap:build
    ```
-2. **Build Debug APK via Gradle**:
+2. Assemble a debug APK with Gradle:
    ```sh
    cd android
    ./gradlew assembleDebug
    ```
-   The APK is generated at:  
-   `android/app/build/outputs/apk/debug/app-debug.apk`
+   Output: `android/app/build/outputs/apk/debug/app-debug.apk`
+
+*(For Firebase Android integration or release signing, add your own `android/app/google-services.json` and `android/keystore.properties`, both gitignored by default.)*
 
 ---
 
-## 🎨 Connected with Lovable
+## Project Structure
 
-This repository is integrated with [Lovable](https://lovable.dev).
-- **History Preservation**: Avoid rewriting published Git history (`git push --force`, rebase/amend) to preserve project history across Lovable synchronizations.
-- **Working Branches**: Ensure branches remain buildable and pass `typecheck` before pushing.
+```text
+├── src/
+│   ├── components/         # UI views, cooking mode, preflight/SOS modals, settings
+│   ├── lib/moodbite/       # Culinary grammar engine (Engine 3.0), food safety, speech, i18n
+│   ├── lib/native/         # Capacitor native bridges (wake lock, haptics, back button)
+│   ├── routes/             # TanStack Router entry and main shell
+│   └── services/           # Local repository, pantry intake, recipe & 3-night plan services
+├── server/
+│   ├── api/                # /api/generate, /api/tts, /api/session, /api/firebase-config
+│   ├── handlers/           # Prompt building, response processing, offline fallback
+│   └── utils/              # CORS guards, HMAC session tokens, App Check, rate limiting
+├── android/                # Capacitor Android native project
+├── tests/                  # Automated unit, safety, localization, and security suites
+├── docs/                   # Architecture audit, deployment guide, and developer onboarding
+└── public/                 # PWA manifest, service worker, icons, privacy & terms pages
+```
+
+---
+
+## Security & Privacy
+
+- **Local-First Storage**: Pantry items, cooking history, and preferences stay in device storage (`localStorage` / `IndexedDB`) with 1-tap JSON export and full data erasure.
+- **Zero Static Secrets**: LLM keys remain strictly server-side; optional Firebase client config is served dynamically via `GET /api/firebase-config`.
+- **Hardened Cloud Boundaries**: Production API routes default to fail-closed caller authentication and strict origin checks, and [firestore.rules](./firestore.rules) locks down optional anonymous household sync and vote documents.
+- **No Ad Trackers**: Zero third-party advertising SDKs or behavioral analytics.
+
+---
+
+## Documentation & License
+
+- [Repository Audit Report](./docs/audit-report.md)
+- [Google Cloud Run Deployment Guide](./docs/google-cloud-deploy.md)
+- [Onboarding & Architecture Notes](./docs/team-onboarding-and-roadmap.md)
+
+Licensed under the [MIT License](./LICENSE).
