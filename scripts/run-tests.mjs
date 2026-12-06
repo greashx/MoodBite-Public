@@ -71,6 +71,7 @@ const DEFAULT_TEST_FILES = [
   "tests/multilingualAstRealizer.test.ts",
   "tests/offlineHistoryRemix.test.ts",
   "tests/localNanoPolisher.test.ts",
+  "tests/byokAiSettings.test.ts",
 ];
 
 if (!isMainThread) {

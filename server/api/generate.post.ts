@@ -1,4 +1,4 @@
-import { defineEventHandler, readBody, createError } from "h3";
+import { defineEventHandler, readBody, createError, setResponseHeaders } from "h3";
 import type { TierId } from "../../src/lib/moodbite/types";
 import { validateRequestBody } from "../../src/lib/moodbite/validationSchemas";
 import { isInedibleOrBizarre } from "../../src/lib/moodbite/ingredientNormalizer";
@@ -17,6 +17,14 @@ import {
   recordCircuitBreakerFailure,
   resetCircuitBreaker,
 } from "../providers/openRouterClient";
+import {
+  BYOK_TIMEOUT_MS,
+  callCustomProviderAPI,
+  parseByokHeadersFromEvent,
+  redactByokSecret,
+  sanitizeByokHeaderError,
+  type ByokServerConfig,
+} from "../providers/customProviderClient";
 import { buildCulinaryClauses, buildPromptsAndBudgets } from "../handlers/promptBuilder";
 import { executeOfflineFallback } from "../handlers/offlineFallbackHandler";
 import { processProviderResult } from "../handlers/responseProcessor";
@@ -195,6 +203,77 @@ export default defineEventHandler(async (event) => {
     }
   };
   nodeReq?.once?.("aborted", onNodeClose);
+
+  // BYOK path: if the user supplied their own AI provider key in request headers,
+  // route directly to that provider without touching the shared server circuit breaker
+  // and never silently fall back to MoodBite's server OpenRouter key.
+  let byokConfig: ByokServerConfig | null = null;
+  try {
+    byokConfig = parseByokHeadersFromEvent(event);
+  } catch (err) {
+    nodeReq?.removeListener?.("aborted", onNodeClose);
+    const sanitized = sanitizeProviderError(err, pantry, vibeText, allergens);
+    setResponseHeaders(event, {
+      "X-MoodBite-BYOK-Error": sanitizeByokHeaderError(sanitized),
+    });
+    return executeOfflineFallback({
+      ...fallbackParams,
+      enrichSingleDish: true,
+      providerLabel: "byok_invalid_fallback",
+    });
+  }
+
+  if (byokConfig) {
+    if (clientAbortController.signal.aborted) {
+      nodeReq?.removeListener?.("aborted", onNodeClose);
+      return executeOfflineFallback({
+        ...fallbackParams,
+        enrichSingleDish: true,
+        providerLabel: `byok_${byokConfig.provider}_aborted`,
+      });
+    }
+
+    try {
+      const byokAttemptTimeoutMs = Math.max(2000, BYOK_TIMEOUT_MS - (Date.now() - startTime));
+      const result = await callCustomProviderAPI(
+        byokConfig,
+        systemInstruction,
+        userPrompt,
+        maxTokenBudget,
+        byokAttemptTimeoutMs,
+        clientAbortController.signal,
+      );
+      nodeReq?.removeListener?.("aborted", onNodeClose);
+      return processProviderResult(result, `byok_${byokConfig.provider}`, {
+        ...fallbackParams,
+        isConceptRoulette,
+        isAlternates,
+        isHydration,
+        isStepAdaptation,
+        isTierReconstruction,
+        vibeText,
+        promptBundleText: systemInstruction + userPrompt,
+      });
+    } catch (err) {
+      nodeReq?.removeListener?.("aborted", onNodeClose);
+      const sanitized = redactByokSecret(
+        sanitizeProviderError(err, pantry, vibeText, allergens),
+        byokConfig.apiKey,
+      );
+      console.warn(
+        `[GenerateAPI] BYOK (${byokConfig.provider}/${byokConfig.model || "unset"}) failed for generation ${generationId}:`,
+        sanitized,
+      );
+      setResponseHeaders(event, {
+        "X-MoodBite-BYOK-Error": sanitizeByokHeaderError(sanitized),
+      });
+      return executeOfflineFallback({
+        ...fallbackParams,
+        enrichSingleDish: true,
+        providerLabel: `byok_${byokConfig.provider}_fallback`,
+      });
+    }
+  }
 
   let providerAttempts = 0;
   const providerFailures: string[] = [];

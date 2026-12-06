@@ -33,6 +33,7 @@ import {
 } from "./settings/LanguageAndDisplaySection";
 import { VoiceAndAudioControls } from "./settings/VoiceAndAudioSection";
 import { HouseholdSyncSection } from "./settings/HouseholdSyncSection";
+import { AiProviderSection } from "./settings/AiProviderSection";
 import {
   DietaryPreferencesSection,
   PantryMemorySection,
@@ -456,6 +457,8 @@ export function SettingsView({ onClose }: SettingsViewProps) {
               onJoinHousehold={handleJoinHousehold}
               onLeaveHousehold={handleLeaveHousehold}
             />
+
+            <AiProviderSection />
 
             <PrivacyAndAboutSection
               debugInfo={debugInfo}

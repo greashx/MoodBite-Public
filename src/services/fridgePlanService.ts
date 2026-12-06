@@ -6,6 +6,7 @@
 import type { PantryItem, DishConcept, TierId } from "@/lib/moodbite/types";
 import type { ThreeNightPlan, PlannedNight } from "@/lib/moodbite/fridgePlanTypes";
 import { fetchProtectedApi, readResponseErrorMessage, resolveApiUrl } from "@/lib/apiConfig";
+import { BYOK_CLIENT_TIMEOUT_MS, isByokActive } from "@/lib/moodbite/byokConfig";
 import { getActiveLanguage } from "@/lib/i18n";
 import { getPreferences } from "./storageService";
 import {
@@ -540,7 +541,7 @@ export const fridgePlanService = {
       try {
         const response = await fetchProtectedApi(endpoint, {
           method: "POST",
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(isByokActive() ? BYOK_CLIENT_TIMEOUT_MS : 10000),
           body: JSON.stringify({
             pantry: currentPantry,
             vibeText: vibe || current.vibe || "Balanced & Zero-Waste",

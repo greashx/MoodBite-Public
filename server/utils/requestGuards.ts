@@ -494,6 +494,10 @@ export function handleCorsAndRequestGuards(
     "x-user-fingerprint",
     "X-MoodBite-Session",
     "X-Firebase-AppCheck",
+    "X-MoodBite-AI-Provider",
+    "X-MoodBite-AI-Key",
+    "X-MoodBite-AI-Model",
+    "X-MoodBite-AI-Base-Url",
     "sec-fetch-mode",
     "sec-fetch-site",
   ];
@@ -518,6 +522,7 @@ export function handleCorsAndRequestGuards(
       Vary: "Origin",
       "Access-Control-Allow-Methods": allowedMethods.join(", "),
       "Access-Control-Allow-Headers": allowedHeaders.join(", "),
+      "Access-Control-Expose-Headers": "X-MoodBite-Provider, X-MoodBite-BYOK-Error",
     });
   } else {
     const referer = getRequestHeader(event, "referer");
@@ -549,6 +554,7 @@ export function handleCorsAndRequestGuards(
     setResponseHeaders(event, {
       "Access-Control-Allow-Methods": allowedMethods.join(", "),
       "Access-Control-Allow-Headers": allowedHeaders.join(", "),
+      "Access-Control-Expose-Headers": "X-MoodBite-Provider, X-MoodBite-BYOK-Error",
       "Access-Control-Max-Age": "86400",
     });
     setResponseStatus(event, 204);
@@ -683,8 +689,8 @@ export function sanitizeProviderError(
   const errObj = err as { message?: string } | undefined;
   let msg = String(errObj?.message || err || "Unknown provider error")
     .replace(/Bearer\s+[A-Za-z0-9_\-.]+/gi, "Bearer [REDACTED]")
-    .replace(/(?:key|token|auth)=[A-Za-z0-9_\-.]+/gi, "$1=[REDACTED]")
-    .replace(/(?:sk-or-|sk-|gsk_|key-|AIza)[a-zA-Z0-9_-]{10,}/gi, "[REDACTED]")
+    .replace(/(?:key|token|auth|api_key|apiKey)=[A-Za-z0-9_\-.]+/gi, "$1=[REDACTED]")
+    .replace(/(?:sk-ant-|sk-or-|sk-proj-|sk-|gsk_|key-|AIza)[a-zA-Z0-9_-]{8,}/gi, "[REDACTED]")
     .replace(/https?:\/\/[^\s]+/gi, "[URL_REDACTED]");
 
   for (const p of pantry) {

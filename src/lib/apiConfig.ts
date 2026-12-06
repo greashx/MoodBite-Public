@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { getByokRequestHeaders } from "@/lib/moodbite/byokConfig";
 
 /**
  * Resolves API endpoints dynamically based on platform (Native Android Capacitor vs Web)
@@ -238,6 +239,22 @@ export async function getProtectedApiHeaders(
   return headers;
 }
 
+function notifyIfByokErrorHeader(res: Response): void {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  try {
+    const byokError = res.headers?.get?.("X-MoodBite-BYOK-Error");
+    if (byokError && byokError.trim()) {
+      window.dispatchEvent(
+        new CustomEvent("moodbite-byok-error", {
+          detail: { message: byokError.trim() },
+        }),
+      );
+    }
+  } catch {
+    // Ignore header inspection errors in mocked environments
+  }
+}
+
 /**
  * Executes a protected API fetch with zero-login verification headers and automatically
  * refreshes the cached guest session token once if the server responds with HTTP 401.
@@ -247,15 +264,18 @@ export async function fetchProtectedApi(
   init: RequestInit = {},
   extraHeaders: Record<string, string> = {},
 ): Promise<Response> {
-  const headers = await getProtectedApiHeaders(extraHeaders);
-  const res = await fetch(url, { ...init, headers });
+  const byokHeaders = url.includes("/api/generate") ? getByokRequestHeaders() : {};
+  const mergedExtraHeaders = { ...byokHeaders, ...extraHeaders };
+  const headers = await getProtectedApiHeaders(mergedExtraHeaders);
+  let res = await fetch(url, { ...init, headers });
 
   if (res.status === 401 && !init.signal?.aborted) {
     invalidateApiSessionCache();
-    const refreshedHeaders = await getProtectedApiHeaders(extraHeaders);
-    return fetch(url, { ...init, headers: refreshedHeaders });
+    const refreshedHeaders = await getProtectedApiHeaders(mergedExtraHeaders);
+    res = await fetch(url, { ...init, headers: refreshedHeaders });
   }
 
+  notifyIfByokErrorHeader(res);
   return res;
 }
 

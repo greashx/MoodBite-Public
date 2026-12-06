@@ -6,7 +6,8 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -147,6 +148,24 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const lastByokToastRef = useRef<number>(0);
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    const onByokError = (e: Event) => {
+      const now = Date.now();
+      if (now - lastByokToastRef.current < 3000) return;
+      lastByokToastRef.current = now;
+      const detail = (e as CustomEvent<{ message?: string }>).detail;
+      const reason = detail?.message ? ` (${detail.message})` : "";
+      toast.error(`${t.settings.byokRuntimeErrorToast}${reason}`);
+    };
+    window.addEventListener("moodbite-byok-error", onByokError);
+    return () => {
+      window.removeEventListener("moodbite-byok-error", onByokError);
+    };
+  }, [t.settings.byokRuntimeErrorToast]);
+
   useEffect(() => {
     // Enable iOS Safari :active pseudo-class state on touch interactions
     const enableTouchActive = () => {};

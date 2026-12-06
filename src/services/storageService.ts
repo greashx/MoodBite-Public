@@ -1,4 +1,5 @@
 import { SavedRecipeRecord, UserPreferences, ActiveCookState } from "@/lib/moodbite/types";
+import { BYOK_STORAGE_KEY } from "@/lib/moodbite/byokConfig";
 import { computeRecipeCanonicalFingerprint } from "@/lib/moodbite/recipeFingerprint";
 import { registerMemoryCacheReset, runMemoryCacheResets } from "@/lib/moodbite/memoryCacheRegistry";
 
@@ -398,6 +399,7 @@ export function eraseAllUserData(): void {
       "moodbite_household_crdt_map_v1",
       "moodbite_partner_votes_v1",
       "moodbite_local_device_uid",
+      BYOK_STORAGE_KEY,
     ];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);

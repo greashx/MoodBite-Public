@@ -20,6 +20,7 @@ import { normalizeMissingAccent, normalizeIngredient } from "@/lib/moodbite/pant
 import { scaleDishConcept, scaleTier } from "@/lib/moodbite/culinaryScaling";
 import { isInedibleOrBizarre } from "@/lib/moodbite/ingredientNormalizer";
 import { fetchProtectedApi, readResponseErrorMessage, resolveApiUrl } from "@/lib/apiConfig";
+import { BYOK_CLIENT_TIMEOUT_MS, isByokActive } from "@/lib/moodbite/byokConfig";
 import { getActiveLanguage, getTranslations } from "@/lib/i18n";
 import { localizeDishConcept } from "@/lib/i18n/dictionaryHelpers";
 import { registerMemoryCacheReset } from "@/lib/moodbite/memoryCacheRegistry";
@@ -82,10 +83,15 @@ function setBoundedHydrationCache(key: string, value: Partial<DishConcept["tiers
 }
 
 function buildGenerationRequestSignal(timeoutMs: number = 15000): AbortSignal {
+  const timeoutSignal = isByokActive()
+    ? AbortSignal.timeout(Math.max(timeoutMs, BYOK_CLIENT_TIMEOUT_MS))
+    : timeoutMs === 15000
+      ? AbortSignal.timeout(15000)
+      : AbortSignal.timeout(timeoutMs);
   if (currentAbortController && typeof AbortSignal.any === "function") {
-    return AbortSignal.any([currentAbortController.signal, AbortSignal.timeout(timeoutMs)]);
+    return AbortSignal.any([currentAbortController.signal, timeoutSignal]);
   }
-  return currentAbortController?.signal || AbortSignal.timeout(timeoutMs);
+  return currentAbortController?.signal || timeoutSignal;
 }
 
 export function getGenerateApiEndpoint(): string {
@@ -345,10 +351,7 @@ export async function generateDish(
   }
 
   try {
-    const signal =
-      currentAbortController && typeof AbortSignal.any === "function"
-        ? AbortSignal.any([currentAbortController.signal, AbortSignal.timeout(15000)])
-        : currentAbortController?.signal || AbortSignal.timeout(15000);
+    const signal = buildGenerationRequestSignal(15000);
 
     const response = await fetchProtectedApi(getGenerateApiEndpoint(), {
       method: "POST",
@@ -549,10 +552,7 @@ export async function generateAlternates(
   }
 
   try {
-    const signal =
-      currentAbortController && typeof AbortSignal.any === "function"
-        ? AbortSignal.any([currentAbortController.signal, AbortSignal.timeout(15000)])
-        : currentAbortController?.signal || AbortSignal.timeout(15000);
+    const signal = buildGenerationRequestSignal(15000);
 
     const response = await fetchProtectedApi(getGenerateApiEndpoint(), {
       method: "POST",

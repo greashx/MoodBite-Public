@@ -7,6 +7,7 @@
 import type { DetectedIngredient } from "@/lib/moodbite/validationSchemas";
 import type { PantryItem } from "@/lib/moodbite/types";
 import { fetchProtectedApi, resolveApiUrl } from "@/lib/apiConfig";
+import { BYOK_CLIENT_TIMEOUT_MS, isByokActive } from "@/lib/moodbite/byokConfig";
 import { getActiveLanguage } from "@/lib/i18n";
 import { classifyIngredient } from "@/lib/moodbite/ingredientNormalizer";
 import { isIngredientMatch } from "@/lib/moodbite/ingredientMatcher";
@@ -768,7 +769,7 @@ export async function parseVoiceTranscriptWithAI(transcript: string): Promise<In
   try {
     const response = await fetchProtectedApi(endpoint, {
       method: "POST",
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(isByokActive() ? BYOK_CLIENT_TIMEOUT_MS : 12000),
       body: JSON.stringify({
         pantry: [],
         language: getActiveLanguage(),

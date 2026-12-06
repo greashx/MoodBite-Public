@@ -42,6 +42,25 @@ export function devApiProxyPlugin() {
         next();
       });
 
+      server.middlewares.use("/api/ai-provider", async (req, res, next) => {
+        if (req.method === "POST" || req.method === "OPTIONS") {
+          try {
+            const mod = await server.ssrLoadModule("/server/api/ai-provider.post.ts");
+            const handler = mod["default"];
+            if (handler) {
+              toNodeListener(handler)(req, res);
+              return;
+            }
+          } catch (err) {
+            console.error("Error loading dev API proxy for /api/ai-provider:", err);
+            res.statusCode = 500;
+            res.end(JSON.stringify({ error: "Internal Dev Proxy Error" }));
+            return;
+          }
+        }
+        next();
+      });
+
       server.middlewares.use("/api/tts", async (req, res, next) => {
         try {
           const mod = await server.ssrLoadModule("/server/api/tts.post.ts");
